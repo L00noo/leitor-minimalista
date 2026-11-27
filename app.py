@@ -145,8 +145,8 @@ def limpar_campos():
     st.session_state.texto_saida = ""
 
 # --- INTERFACE DO APP ---
-st.title("⚡ Leitor para quem tem pressa")
-st.caption("Cole um texto, link ou envie uma imagem. A IA limpa e formata para leitura rápida.")
+st.title("⚡ Leitura Apressada")
+st.caption("Cole um texto ou link. A IA formata para o texto para quem tem pressa em ler.")
 
 # Campo de entrada de texto
 texto_bruto = st.text_area(
