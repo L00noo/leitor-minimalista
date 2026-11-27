@@ -146,7 +146,7 @@ def limpar_campos():
 
 # --- INTERFACE DO APP ---
 st.title("⚡ Leitura Apressada")
-st.caption("Cole um texto ou link. A IA formata para o texto para quem tem pressa em ler.")
+st.caption("Cole um texto ou link. A IA formata o texto para quem tem pressa.")
 
 # Campo de entrada de texto
 texto_bruto = st.text_area(
