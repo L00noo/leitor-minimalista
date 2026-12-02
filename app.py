@@ -159,7 +159,7 @@ texto_bruto = st.text_area(
 # Botão de ação para Texto
 col_texto, col_limpar = st.columns([3, 1])
 with col_texto:
-    botao_processar_texto = st.button("Limpar e Formatar Texto")
+    botao_processar_texto = st.button("Formatar Texto")
 with col_limpar:
     st.button("Limpar 🗑️", on_click=limpar_campos)
 
