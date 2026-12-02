@@ -40,6 +40,14 @@ st.markdown("""
     div[data-testid="stHorizontalBlock"] button:hover {
         background-color: #e0e0e0 !important;
     }
+    /* Deixa as caixas de seleção mais amigáveis para toque no celular */
+    .stCheckbox {
+        background-color: #f9f9f9;
+        padding: 10px;
+        border-radius: 8px;
+        border: 1px solid #e0e0e0;
+        margin-bottom: 10px;
+    }
     </style>
 """, unsafe_allow_html=True)
 
@@ -65,21 +73,44 @@ def extrair_texto_do_link(url):
     except Exception:
         return None
 
-def limpar_com_ia(texto):
+def processar_com_ia(texto, traduzir_chines=False, traduzir_geral=False):
+    """Limpa o texto e, opcionalmente, traduz."""
     try:
         api_key = st.secrets.get("GROQ_API_KEY")
         if not api_key:
             return None
         client = Groq(api_key=api_key)
         
-        prompt = f"""
-        Você é um assistente de limpeza de texto. Sua tarefa é remover qualquer introdução, rodapé, menu de navegação, anúncio, chamada para redes sociais ou informação irrelevante do texto abaixo. 
-        Retorne APENAS o corpo do artigo/texto limpo, sem explicações, sem markdown, sem aspas.
-        Se o texto já estiver limpo, retorne-o como está.
-        
-        Texto para limpar:
-        {texto}
-        """
+        # Define o prompt baseado nas caixas marcadas
+        if traduzir_geral:
+            prompt = f"""
+            Você é um assistente de tradução e limpeza de texto. 
+            1. Remova qualquer introdução, rodapé, menu, anúncio ou chamada de redes sociais.
+            2. Traduza o texto restante para o português do Brasil (independente do idioma original).
+            3. Retorne APENAS o texto final traduzido e limpo, sem explicações, sem markdown, sem aspas.
+            
+            Texto original:
+            {texto}
+            """
+        elif traduzir_chines:
+            prompt = f"""
+            Você é um assistente de tradução e limpeza de texto. 
+            1. Remova qualquer introdução, rodapé, menu, anúncio ou chamada de redes sociais.
+            2. Traduza o texto restante do chinês para o português do Brasil.
+            3. Retorne APENAS o texto final traduzido e limpo, sem explicações, sem markdown, sem aspas.
+            
+            Texto original:
+            {texto}
+            """
+        else:
+            prompt = f"""
+            Você é um assistente de limpeza de texto. Sua tarefa é remover qualquer introdução, rodapé, menu de navegação, anúncio, chamada para redes sociais ou informação irrelevante do texto abaixo. 
+            Retorne APENAS o corpo do artigo/texto limpo, sem explicações, sem markdown, sem aspas.
+            Se o texto já estiver limpo, retorne-o como está.
+            
+            Texto para limpar:
+            {texto}
+            """
         
         chat_completion = client.chat.completions.create(
             messages=[{"role": "user", "content": prompt}],
@@ -90,7 +121,8 @@ def limpar_com_ia(texto):
     except Exception:
         return None
 
-def transcrever_imagem(imagem_bytes):
+def transcrever_imagem(imagem_bytes, traduzir_chines=False, traduzir_geral=False):
+    """Transcreve a imagem e, opcionalmente, traduz."""
     try:
         api_key = st.secrets.get("GROQ_API_KEY")
         if not api_key:
@@ -99,13 +131,21 @@ def transcrever_imagem(imagem_bytes):
         
         base64_image = base64.b64encode(imagem_bytes).decode('utf-8')
         
+        # Define o prompt da imagem baseado nas caixas marcadas
+        if traduzir_geral:
+            prompt_texto = "Transcreva o texto visível nesta imagem e traduza-o para o português do Brasil. Retorne apenas a tradução final."
+        elif traduzir_chines:
+            prompt_texto = "Transcreva o texto chinês visível nesta imagem e traduza-o para o português do Brasil. Retorne apenas a tradução final."
+        else:
+            prompt_texto = "Transcreva fielmente todo o texto visível nesta imagem. Retorne apenas o texto, sem comentários ou formatação extra."
+        
         completion = client.chat.completions.create(
             model="meta-llama/llama-4-scout-17b-16e-instruct",
             messages=[
                 {
                     "role": "user",
                     "content": [
-                        {"type": "text", "text": "Transcreva fielmente todo o texto visível nesta imagem. Retorne apenas o texto, sem comentários ou formatação extra."},
+                        {"type": "text", "text": prompt_texto},
                         {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{base64_image}"}}
                     ]
                 }
@@ -145,8 +185,12 @@ def limpar_campos():
     st.session_state.texto_saida = ""
 
 # --- INTERFACE DO APP ---
-st.title("⚡ Leitura Apressada")
-st.caption("Cole um texto ou link. A IA formata o texto para quem tem pressa.")
+st.title("⚡ Leitor para quem tem pressa")
+st.caption("Cole um texto, link ou envie uma imagem. A IA limpa e formata para leitura rápida.")
+
+# CAIXAS DE SELEÇÃO (Uma para cada tipo de tradução)
+traduzir_geral = st.checkbox("🌍 Traduzir para o Português (Qualquer idioma)")
+traduzir_chines = st.checkbox("🇨🇳 Traduzir do Chinês para o Português")
 
 # Campo de entrada de texto
 texto_bruto = st.text_area(
@@ -156,10 +200,10 @@ texto_bruto = st.text_area(
     key="texto_entrada"
 )
 
-# Botão de ação para Texto
+# Botão de ação para Texto (ALTERADO AQUI PARA "Formatar")
 col_texto, col_limpar = st.columns([3, 1])
 with col_texto:
-    botao_processar_texto = st.button("Formatar Texto")
+    botao_processar_texto = st.button("Formatar") # Nome do botão alterado
 with col_limpar:
     st.button("Limpar 🗑️", on_click=limpar_campos)
 
@@ -188,8 +232,12 @@ if botao_processar_texto:
                     st.stop()
                 texto_para_ia = texto_extraido
 
-            st.info("Limpando com IA...")
-            texto_limpo = limpar_com_ia(texto_para_ia)
+            st.info("Limpando (e traduzindo, se selecionado)...")
+            texto_limpo = processar_com_ia(
+                texto_para_ia, 
+                traduzir_chines=traduzir_chines, 
+                traduzir_geral=traduzir_geral
+            )
             
             if texto_limpo:
                 st.session_state.texto_saida = formatar_para_whatsapp(texto_limpo, limite_caracteres=100)
@@ -200,8 +248,12 @@ if botao_processar_texto:
 
 # Ação para Imagem
 if imagem_upload is not None and 'botao_transcrever' in locals() and botao_transcrever:
-    with st.spinner("Lendo a imagem..."):
-        texto_transcrito = transcrever_imagem(imagem_upload.getvalue())
+    with st.spinner("Lendo a imagem (e traduzindo, se selecionado)..."):
+        texto_transcrito = transcrever_imagem(
+            imagem_upload.getvalue(), 
+            traduzir_chines=traduzir_chines, 
+            traduzir_geral=traduzir_geral
+        )
         if texto_transcrito:
             st.session_state.texto_saida = formatar_para_whatsapp(texto_transcrito, limite_caracteres=100)
         else:
