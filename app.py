@@ -185,7 +185,7 @@ def limpar_campos():
     st.session_state.texto_saida = ""
 
 # --- INTERFACE DO APP ---
-st.title("⚡ Leitor para quem tem pressa")
+st.title("⚡ Leituras para quem tem pressa")
 st.caption("Cole um texto, link ou envie uma imagem. A IA limpa e formata para leitura rápida.")
 
 # CAIXAS DE SELEÇÃO (Uma para cada tipo de tradução)
